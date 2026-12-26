@@ -1,0 +1,19 @@
+{
+  "title": "双输入候选设计 · 模拟研究方案",
+  "focus": "Model",
+  "nodes": [
+    {"id":"Screen","label":"DEL enrichment","space":"upper left","icon":"DNA barcoded cyclic peptide library"},
+    {"id":"Structure","label":"Target structure","space":"lower left","icon":"protein surface with candidate region"},
+    {"id":"Model","label":"AI-guided design","space":"center","icon":"neural network"},
+    {"id":"Candidates","label":"Off-library candidates","space":"center right","icon":"closed peptide rings without DNA"},
+    {"id":"Synthesis","label":"Off-DNA synthesis","space":"right","icon":"peptide synthesis vial"},
+    {"id":"Test","label":"Affinity testing","space":"far right","icon":"SPR instrument"}
+  ],
+  "edges": [
+    {"from":"Screen","to":"Model","action":"feeds into","evidence":"planned","source":"示例方案 A，富集信号作为模型输入"},
+    {"from":"Structure","to":"Model","action":"feeds into","evidence":"planned","source":"示例方案 B，候选结合区域提供结构信息"},
+    {"from":"Model","to":"Candidates","action":"feeds into","evidence":"planned","source":"示例方案 C，提出库外候选"},
+    {"from":"Candidates","to":"Synthesis","action":"feeds into","evidence":"planned","source":"示例方案 D，拟合成无标签候选"},
+    {"from":"Synthesis","to":"Test","action":"feeds into","evidence":"planned","source":"示例方案 E，拟测定亲和力"}
+  ]
+}

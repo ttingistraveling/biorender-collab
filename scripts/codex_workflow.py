@@ -9,10 +9,11 @@ import tempfile
 from html import escape
 from pathlib import Path
 
-EVIDENCE = {"background": "文献背景", "measured": "本文实测", "hypothesis": "待验证"}
+EVIDENCE = {"background": "文献背景", "measured": "本文实测", "hypothesis": "待验证", "planned": "研究计划"}
 ACTIONS = {"binds": "binding line without arrowhead", "activates": "activation arrow",
            "inhibits": "blunt T-bar", "translocates": "transport arrow",
-           "degrades": "degradation arrow", "leads to": "directional arrow"}
+           "degrades": "degradation arrow", "leads to": "directional arrow",
+           "feeds into": "workflow arrow"}
 
 
 def require(ok, message):
@@ -46,6 +47,8 @@ def validate(data):
         a, b, action = edge["from"], edge["to"], edge["action"]
         require(a in nodes and b in nodes, f"边指向未知节点 {a} → {b}")
         require(action in ACTIONS and edge["evidence"] in EVIDENCE, "动作或证据类别无效")
+        require((edge["evidence"] == "planned") == (action == "feeds into"),
+                "研究计划 planned 需与流程动作 feeds into 配对")
         require((a, b, action) not in seen, f"重复关系 {a} {action} {b}")
         seen.add((a, b, action))
         used.update([a, b])
@@ -61,6 +64,9 @@ def compile_pack(data, target):
     prompt = [f"Create an editable scientific diagram, {size}, white background.",
               "Arrange compartments in the order listed. Keep a 12% outer margin.",
               "Use only the specified labels. IDs are for reference only. No caption or extra pathways."]
+    if any(edge["evidence"] == "planned" for edge in data["edges"]):
+        prompt[1] = "Follow the specified positions. Merge parallel inputs at their shared destination. Keep a 12% outer margin."
+        prompt.append('Include the heading "Proposed workflow". Workflow arrows indicate planned steps, not measured outcomes. Do not invent data or confirmed binding poses.')
     for key, node in nodes.items():
         color = "#007F79" if key == data["focus"] else "#475569"
         label, space, icon = node["label"], node["space"], node["icon"]

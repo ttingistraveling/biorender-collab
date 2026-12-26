@@ -11,6 +11,8 @@ description: Use with Codex alone or in a team when creating, redesigning, audit
 
 用户要求三方协同或由 Antigravity 总控时，执行下列步骤。以下角色和通道约束仅适用于三方模式。
 
+研究方案图使用 `planned` 与 `feeds into` 表示拟开展的步骤。绘制双输入流程、恢复在线任务或交付双语版本时，按 [绘图与交付指南](references/05_delivery.md) 执行。
+
 ## 三方协同
 
 以 **Antigravity 为总控与视觉设计师**，串联 **Gemini（信息提炼 + 最终网页/插件执行）** 与 **Codex（独立只读挑刺审核）**，严格按以下 **5 个门禁步骤** 完成顶刊级 BioRender 科研机制图与路线图生产。

@@ -1,6 +1,13 @@
 # biorender-collab
 
-面向科研机制图、信号通路图、实验流程图与 Graphical Abstract 的 **BioRender 三方协同绘图 Agent Skill**（**Gemini × Antigravity × Codex + Microsoft Edge 直连**），并支持与 [`tting-ppt-skill`](https://github.com/ttingistraveling/tting-ppt-skill) 及期刊多子图 Figure 无缝导出衔接。
+用 Codex 单独绘制科研机制图、实验流程图和图形摘要，也可由 Gemini、Antigravity 和 Codex 分工完成。支持从原始材料整理证据、生成 Leo 指令、复核画布和检查导出图片。
+
+| 需要做什么 | 从这里开始 | 交付内容 |
+| --- | --- | --- |
+| 离线整理方案 | [模拟机制图](examples/demo.json) · [双输入研究方案](examples/dual_input.json) | HTML 执行包、来源表、图标清单、英文指令 |
+| 用 Codex 实际绘图 | [单端流程](references/04_codex.md) · [BioRender 续接与双语交付](references/05_delivery.md) | 在线预览、可用的编辑链接及核查记录 |
+| 三方分工 | [技能入口](SKILL.md) · [Edge 执行](references/03_edge_execution_and_export.md) | 机制简报、蓝图、独立审核、裁决记录及成图 |
+| 验收本地 PNG 或 JPEG | [图片检查脚本](scripts/check_exported_figure.py) | 像素、DPI、透明背景、空图和边距检查 |
 
 ## Codex 单端快速开始
 
@@ -10,6 +17,7 @@
 
 ```bash
 python3 scripts/codex_workflow.py examples/demo.json --project . --target ppt
+python3 scripts/codex_workflow.py examples/dual_input.json --project . --target ppt
 ```
 
 打开命令输出的 `index.html`，可查看证据、图标检索词、色号与 Leo 指令。该命令只生成执行包。详见 [输入字段、在线绘图和版本恢复](references/04_codex.md)。
@@ -21,6 +29,8 @@ python3 -m pip install -r requirements.txt
 python3 -m unittest discover -s tests -v
 python3 scripts/check_exported_figure.py figure.png --target journal --json
 ```
+
+双输入示例将 DEL 富集信号和靶标结构同时送入 AI 设计，再依次展示库外候选、无 DNA 标签合成和拟开展的亲和力测定。示例只包含模拟研究计划，不含真实实验数据。
 
 ## 三方协同流程
 
@@ -39,29 +49,45 @@ python3 scripts/check_exported_figure.py figure.png --target journal --json
 
 ## 目录结构
 
-- [SKILL.md](SKILL.md)：5-Step 三方协同总控入口、命令契约与反合理化红线表
+- [SKILL.md](SKILL.md)：单端与三方模式选择、执行步骤及审核要求
 - `references/`
   - [01_mechanism_and_icons.md](references/01_mechanism_and_icons.md)：机制简报模板、BioRender 高命中英文图标检索词典、标准箭头与修饰角标语义
   - [02_blueprint_and_audit.md](references/02_blueprint_and_audit.md)：画布规格、学科低饱和单强调色色盘、Leo 提示词配方、Codex 四维审核与主脑裁决表
   - [03_edge_execution_and_export.md](references/03_edge_execution_and_export.md)：Microsoft Edge 中 `app.biorender.com` 真实控件映射、两大 DOM/WebGL 陷阱解法与下游导出桥接
+  - [04_codex.md](references/04_codex.md) 单端输入格式、版本保存与校验
+  - [05_delivery.md](references/05_delivery.md) 研究方案画法、在线任务恢复和双语交付
 - `scripts/`
+  - [codex_workflow.py](scripts/codex_workflow.py) 离线执行包生成与归档
   - [biorender_preflight.py](scripts/biorender_preflight.py)：环境与三方额度预检 + `.biorender-collab/` 任务板初始化
   - [check_exported_figure.py](scripts/check_exported_figure.py)：导出成图分辨率、背景透明度与四边防贴边自动质检
 
 ## 安装与配置
 
-### 1. 克隆并挂载三端软链
+### 1. 安装 Codex 单端技能
+
+适合首次安装。已有克隆时在原仓库内执行 `git pull --ff-only`。三方模式才需要另外配置 Gemini 和 Edge。
+
+```bash
+mkdir -p ~/.codex/skills
+git clone https://github.com/ttingistraveling/biorender-collab.git ~/.codex/skills/biorender-collab
+python3 -m pip install -r ~/.codex/skills/biorender-collab/requirements.txt
+```
+
+### 2. 可选的三端共享安装
+
+以下方式与单端安装二选一。
 
 ```bash
 git clone https://github.com/ttingistraveling/biorender-collab.git ~/Desktop/skill/biorender-collab
 pip3 install -r ~/Desktop/skill/biorender-collab/requirements.txt
 
+mkdir -p ~/.gemini/config/skills ~/.agents/skills ~/.codex/skills
 ln -sfn ~/Desktop/skill/biorender-collab ~/.gemini/config/skills/biorender-collab
 ln -sfn ~/Desktop/skill/biorender-collab ~/.agents/skills/biorender-collab
 ln -sfn ~/Desktop/skill/biorender-collab ~/.codex/skills/biorender-collab
 ```
 
-### 2. 为 `Gemini CLI` 挂载 Microsoft Edge DevTools MCP（macOS）
+### 3. 为 `Gemini CLI` 挂载 Microsoft Edge DevTools MCP（macOS）
 
 先在 Microsoft Edge 地址栏访问 `edge://inspect/#remote-debugging` 开启本地调试开关，再执行：
 

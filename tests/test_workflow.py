@@ -73,6 +73,20 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.check("journal", 72)["status"], "FAIL")
         self.assertTrue(self.check("ppt", 72)["warnings"])
 
+    def test_proposed_workflow(self):
+        data = json.loads((ROOT / "examples/dual_input.json").read_text(encoding="utf8"))
+        folder, code = build(data, self.root, "ppt")
+        self.assertEqual(code, 0)
+        prompt = (folder / "04_leo.txt").read_text(encoding="utf8")
+        self.assertIn("Proposed workflow", prompt)
+        self.assertEqual(prompt.count("feeds into Model:"), 2)
+        self.assertNotIn("示例方案", prompt)
+        self.assertIn("研究计划", (folder / "01_mechanism.md").read_text(encoding="utf8"))
+        for action, evidence in [("activates", "planned"), ("feeds into", "measured")]:
+            data["edges"][0].update(action=action, evidence=evidence)
+            with self.assertRaises(ValueError):
+                validate(data)
+
     def test_alpha(self):
         self.img = Image.new("RGBA", (1400, 800))
         self.img.paste("black", (200, 200, 800, 600))
