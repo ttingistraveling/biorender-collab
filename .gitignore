@@ -1,0 +1,21 @@
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Temporary collaboration workspaces, screenshots & exported figures
+.biorender-collab/
+screenshots/
+exports/
+outputs/
+output/
+tmp/
+scratch/
+*.local.*
