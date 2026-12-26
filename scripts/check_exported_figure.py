@@ -13,14 +13,15 @@ import os
 import sys
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageChops
 except ImportError:
     print("ERROR: Pillow (PIL) is required to inspect exported figures.", file=sys.stderr)
     sys.exit(2)
 
 
 def analyze_image(path: str, target: str, min_margin_pct: float) -> dict:
-    img = Image.open(path)
+    with Image.open(path) as original:
+        img = original.copy()
     width, height = img.size
     mode = img.mode
     dpi = img.info.get("dpi", (None, None))
@@ -38,36 +39,23 @@ def analyze_image(path: str, target: str, min_margin_pct: float) -> dict:
     transparent_corners = sum(1 for c in corners if c[3] < 16)
     is_transparent_bg = transparent_corners >= 3
 
-    avg_bg = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
+    avg_bg = tuple(sum(sorted(c[i] for c in corners)[1:3]) // 2 for i in range(3))
+    alpha = rgba.getchannel("A")
+    if is_transparent_bg:
+        mask = alpha.point(lambda a: 255 if a > 20 else 0)
+    else:
+        rgb = rgba.convert("RGB")
+        diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, avg_bg))
+        r, g, b = diff.split()
+        mask = ImageChops.add(ImageChops.add(r, g), b).point(lambda n: 255 if n > 28 else 0)
+        mask = ImageChops.darker(mask, alpha.point(lambda a: 255 if a >= 20 else 0))
 
-    def is_foreground(r: int, g: int, b: int, a: int) -> bool:
-        if is_transparent_bg:
-            return a > 20
-        if a < 20:
-            return False
-        dist = abs(r - avg_bg[0]) + abs(g - avg_bg[1]) + abs(b - avg_bg[2])
-        return dist > 28
-
-    min_x, min_y = width, height
-    max_x, max_y = -1, -1
-    step = 2 if min(width, height) > 1200 else 1
-
-    for y in range(0, height, step):
-        for x in range(0, width, step):
-            r, g, b, a = px[x, y]
-            if is_foreground(r, g, b, a):
-                if x < min_x:
-                    min_x = x
-                if y < min_y:
-                    min_y = y
-                if x > max_x:
-                    max_x = x
-                if y > max_y:
-                    max_y = y
-
-    if max_x < 0:
+    bounds = mask.getbbox()
+    if bounds is None:
         margins = {"left_pct": 100.0, "right_pct": 100.0, "top_pct": 100.0, "bottom_pct": 100.0}
     else:
+        min_x, min_y, right, bottom = bounds
+        max_x, max_y = right - 1, bottom - 1
         margins = {
             "left_pct": round(min_x / width * 100.0, 2),
             "right_pct": round((width - 1 - max_x) / width * 100.0, 2),
@@ -76,18 +64,15 @@ def analyze_image(path: str, target: str, min_margin_pct: float) -> dict:
         }
 
     # Check bottom-right corner region for typical watermark footprint (informational)
-    wm_pixels = 0
-    wm_total = 0
-    for y in range(int(height * 0.92), height, step):
-        for x in range(int(width * 0.72), width, step):
-            wm_total += 1
-            r, g, b, a = px[x, y]
-            if is_foreground(r, g, b, a):
-                wm_pixels += 1
-    bottom_right_ink_pct = round((wm_pixels / max(wm_total, 1)) * 100.0, 2)
-
+    patch = mask.crop((int(width * .72), int(height * .92), width, height))
+    bottom_right_ink_pct = round(patch.histogram()[255] * 100 / (patch.width * patch.height), 2)
     errors = []
     warnings = []
+    if bounds is None:
+        errors.append("EMPTY_FIGURE: 未检测到前景，请检查空白图或低对比度")
+    if not all(dpi) or min(dpi) < 299.5:
+        message = "DPI_UNVERIFIED: 缺少 DPI 信息或低于 300 DPI"
+        (errors if target == "journal" else warnings).append(message)
 
     min_px_w = 1400 if target == "ppt" else 1050
     if width < min_px_w:
@@ -135,7 +120,13 @@ def main() -> int:
         print(f"ERROR: File not found: {args.image_path}", file=sys.stderr)
         return 2
 
-    res = analyze_image(args.image_path, args.target, args.min_margin_pct)
+    if not 0 <= args.min_margin_pct < 50:
+        parser.error("margin must be in [0, 50)")
+    try:
+        res = analyze_image(args.image_path, args.target, args.min_margin_pct)
+    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     if args.json:
         print(json.dumps(res, indent=2, ensure_ascii=False))
     else:

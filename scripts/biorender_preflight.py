@@ -9,6 +9,8 @@ import argparse
 import json
 import os
 import shutil
+import re
+import socket
 import subprocess
 import sys
 from datetime import datetime
@@ -44,13 +46,29 @@ def check_edge_status() -> Dict[str, Any]:
                     port_num = int(first)
         except Exception:
             pass
+    listening = False
+    if port_num and 0 < port_num <= 65535:
+        try:
+            with socket.create_connection(("127.0.0.1", port_num), timeout=1):
+                listening = True
+        except OSError:
+            pass
     return {
+        "port_listening": listening,
         "installed": os.path.exists(edge_app),
         "running": rc_pgrep == 0 and bool(out_pgrep),
         "devtools_active_port_file": os.path.exists(active_port),
         "devtools_port": port_num,
-        "ready": os.path.exists(edge_app) and (rc_pgrep == 0) and os.path.exists(active_port),
+        "ready": os.path.exists(edge_app) and (rc_pgrep == 0) and listening,
     }
+
+
+def mcp_connected(output: str, name: str) -> bool:
+    clean = re.sub(r"\x1b\[[0-9;]*m", "", output)
+    pattern = rf"^[^\w-]*{re.escape(name)}(?=[:\s]).*?\bConnected\b"
+    return any(re.search(pattern, line, re.I) and
+               not re.search(r"\bnot\s+connected\b", line, re.I)
+               for line in clean.splitlines())
 
 
 def check_gemini_mcp() -> Dict[str, Any]:
@@ -61,8 +79,8 @@ def check_gemini_mcp() -> Dict[str, Any]:
         return {"installed": False, "edge_devtools_connected": False, "biorender_mcp_connected": False, "raw": "gemini binary not found"}
 
     rc, out = run_capture([gemini_bin, "mcp", "list"], timeout=12)
-    edge_ok = ("edge-devtools" in out or "chrome-devtools" in out) and ("Connected" in out)
-    biorender_ok = ("biorender" in out.lower()) and ("Connected" in out)
+    edge_ok = rc == 0 and mcp_connected(out, "edge-devtools")
+    biorender_ok = rc == 0 and mcp_connected(out, "biorender")
     return {
         "installed": True,
         "binary": gemini_bin,

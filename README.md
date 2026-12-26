@@ -2,7 +2,27 @@
 
 面向科研机制图、信号通路图、实验流程图与 Graphical Abstract 的 **BioRender 三方协同绘图 Agent Skill**（**Gemini × Antigravity × Codex + Microsoft Edge 直连**），并支持与 [`tting-ppt-skill`](https://github.com/ttingistraveling/tting-ppt-skill) 及期刊多子图 Figure 无缝导出衔接。
 
-## 核心协同闭环（5-Step 门禁流水线）
+## Codex 单端快速开始
+
+在 Codex 中说「用 biorender-collab，先由 Codex 根据这份材料做图，交付可编辑图和核查记录」。Codex 负责读材料和填写结构化输入。单端流程无需 Gemini、Antigravity 或 Edge。实际在线绘图取决于可用的 BioRender 连接与账户权限。
+
+在仓库根目录可离线试跑 [模拟数据](examples/demo.json)，不消耗绘图额度。
+
+```bash
+python3 scripts/codex_workflow.py examples/demo.json --project . --target ppt
+```
+
+打开命令输出的 `index.html`，可查看证据、图标检索词、色号与 Leo 指令。该命令只生成执行包。详见 [输入字段、在线绘图和版本恢复](references/04_codex.md)。
+
+若要验收图片或运行测试，先在 Python 3.9+ 环境安装 Pillow。
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m unittest discover -s tests -v
+python3 scripts/check_exported_figure.py figure.png --target journal --json
+```
+
+## 三方协同流程
 
 1. **Step 1｜Gemini 信息处理与机制拓扑提炼**（[01_mechanism_and_icons.md](references/01_mechanism_and_icons.md)）
    - 由 `Gemini CLI` 在 `--approval-mode plan` 只读沙箱中消化论文 PDF 或实验草稿；
@@ -15,7 +35,7 @@
    - 由 `Antigravity` 独立逐条裁决 `ACCEPT / PARTIAL / REJECT`（必改 `P0` 科学拓扑硬伤；主动驳回堆砌旁路分子、添加解释性副行小字或彩虹配色等建议），输出 `04_antigravity_decision_log.md` 与唯一锁定指令 `04_final_locked_spec.md`。
 5. **Step 5｜Gemini 在 Microsoft Edge 执行绘图 + 截屏验收与导出质检**（[03_edge_execution_and_export.md](references/03_edge_execution_and_export.md)）
    - 双通道自适应：优先由 `Gemini CLI`（`--approval-mode yolo`）通过 `edge-devtools` MCP（及可选官方 BioRender MCP）操控已打开的 Microsoft Edge BioRender 画布，内置针对 BioRender 图标网格无障碍树与 HTML5 `<canvas>` 的实测避坑策略；受限时无缝降级输出一键执行包；
-   - 导出后通过 `scripts/check_exported_figure.py` 自动核验 `300 DPI` 分辨率与四边防贴边（避免 `ASSET_EDGE_CLIPPING`），直通 `tting-ppt-skill` 的 `assets/` 或论文排版。
+   - 导出后通过 `scripts/check_exported_figure.py` 检查像素宽度、空白图与四边留白，300 DPI 元数据在期刊模式强制检查，PPT 模式仅提示（避免 `ASSET_EDGE_CLIPPING`），直通 `tting-ppt-skill` 的 `assets/` 或论文排版。
 
 ## 目录结构
 

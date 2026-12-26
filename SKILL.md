@@ -1,9 +1,17 @@
 ---
 name: biorender-collab
-description: Use when creating, redesigning, auditing, or exporting BioRender scientific figures, mechanism diagrams, signaling pathways, experimental workflows, or graphical abstracts—especially when coordinating Gemini, Antigravity, and Codex, driving BioRender in Microsoft Edge or BioRender MCP/AI plugins, or preparing BioRender exports for academic PPTs (such as tting-ppt-skill) and journal multi-panel figures.
+description: Use with Codex alone or in a team when creating, redesigning, auditing, or exporting BioRender scientific figures, mechanism diagrams, signaling pathways, experimental workflows, or graphical abstracts—especially when coordinating Gemini, Antigravity, and Codex, driving BioRender in Microsoft Edge or BioRender MCP/AI plugins, or preparing BioRender exports for academic PPTs (such as tting-ppt-skill) and journal multi-panel figures.
 ---
 
-# BioRender 三方协同绘图工作流 (`biorender-collab`)
+# BioRender 绘图工作流 (`biorender-collab`)
+
+## 选择执行方式
+
+用户指定先用 Codex、只用 Codex，或当前入口为 Codex 且未要求三方时，按 [Codex 单端流程](references/04_codex.md) 执行。由 Codex 读取来源并编写输入，运行 `scripts/codex_workflow.py`，自检、绘图和验收。单端模式不运行下方三方预检，不代签其他角色。已有三方任务继续保留原记录。
+
+用户要求三方协同或由 Antigravity 总控时，执行下列步骤。以下角色和通道约束仅适用于三方模式。
+
+## 三方协同
 
 以 **Antigravity 为总控与视觉设计师**，串联 **Gemini（信息提炼 + 最终网页/插件执行）** 与 **Codex（独立只读挑刺审核）**，严格按以下 **5 个门禁步骤** 完成顶刊级 BioRender 科研机制图与路线图生产。
 

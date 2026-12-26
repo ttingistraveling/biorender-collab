@@ -1,0 +1,15 @@
+{
+  "title": "Signal relay · synthetic example",
+  "focus": "B",
+  "nodes": [
+    {"id":"A", "label":"Signal A", "space":"Extracellular", "icon":"ligand"},
+    {"id":"B", "label":"Receptor B", "space":"Plasma membrane", "icon":"transmembrane receptor"},
+    {"id":"C", "label":"Effector C", "space":"Cytosol", "icon":"protein"},
+    {"id":"D", "label":"Output D", "space":"Cytosol", "icon":"protein"}
+  ],
+  "edges": [
+    {"from":"A", "to":"B", "action":"binds", "evidence":"background", "source":"模拟背景记录 1，A 与 B 结合"},
+    {"from":"B", "to":"C", "action":"activates", "evidence":"measured", "source":"模拟实验记录 2，B 激活 C"},
+    {"from":"C", "to":"D", "action":"inhibits", "evidence":"hypothesis", "source":"模拟假设 3，C 可能抑制 D，未经验证"}
+  ]
+}
